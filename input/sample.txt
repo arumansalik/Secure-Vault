@@ -1,0 +1,4 @@
+Welcome to SecureVault!
+
+This is my first Java file handling project.
+I am building a file encryption application using Java 21.

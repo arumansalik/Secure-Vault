@@ -57,7 +57,8 @@ public class ParallelFileEncryptionService {
 
         long chunksLong = Math.max(
                 1,
-                (fileSize + chunkSize - 1) / chunkSize
+                fileSize / chunkSize
+                        + (fileSize % chunkSize == 0 ? 0 : 1)
         );
 
         if (chunksLong > Integer.MAX_VALUE) {
@@ -157,6 +158,13 @@ public class ParallelFileEncryptionService {
 
         } finally {
             executor.shutdownNow();
+
+            if (!executor.awaitTermination(30,
+                    java.util.concurrent.TimeUnit.SECONDS)) {
+                throw new IOException(
+                        "Worker threads did not terminate in time."
+                );
+            }
         }
     }
 
@@ -273,6 +281,13 @@ public class ParallelFileEncryptionService {
 
         } finally {
             executor.shutdownNow();
+
+            if (!executor.awaitTermination(30,
+                    java.util.concurrent.TimeUnit.SECONDS)) {
+                throw new IOException(
+                        "Worker threads did not terminate in time."
+                );
+            }
         }
     }
 
@@ -421,7 +436,8 @@ public class ParallelFileEncryptionService {
 
         long expectedCount = Math.max(
                 1,
-                (originalSize + chunkSize - 1) / chunkSize
+                originalSize / chunkSize
+                        + (originalSize % chunkSize == 0 ? 0 : 1)
         );
 
         if (expectedCount != chunkCount) {
@@ -447,14 +463,22 @@ public class ParallelFileEncryptionService {
             throw new IOException("Input file does not exist: " + input);
         }
 
-        if (input.toAbsolutePath().normalize()
-                .equals(output.toAbsolutePath().normalize())) {
+        Path source = input.toAbsolutePath().normalize();
+        Path destination = output.toAbsolutePath().normalize();
+
+        if (source.equals(destination)) {
             throw new IOException(
-                    "Input and output paths must be different"
+                    "Input and output paths must be different."
             );
         }
 
-        Path parent = output.toAbsolutePath().getParent();
+        if (Files.isDirectory(destination)) {
+            throw new IOException(
+                    "Output path must be a file, not a directory."
+            );
+        }
+
+        Path parent = destination.getParent();
 
         if (parent != null) {
             Files.createDirectories(parent);
